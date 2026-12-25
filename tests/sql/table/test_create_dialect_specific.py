@@ -54,6 +54,38 @@ FROM foo""",
     )
 
 
+@pytest.mark.parametrize("dialect", ["impala"])
+def test_create_table_as_with_impala_dialect(dialect: str):
+    """
+    sqlfluff impala dialect parses CTAS statement as
+    "create_table_as_select_statement"
+    """
+    assert_table_lineage_equal(
+        """CREATE TABLE bar STORED AS PARQUET AS
+SELECT *
+FROM foo""",
+        {"foo"},
+        {"bar"},
+        dialect,
+    )
+
+
+@pytest.mark.parametrize("dialect", ["tsql"])
+def test_create_table_as_with_distribution(dialect: str):
+    """
+    https://learn.microsoft.com/en-us/sql/t-sql/statements/create-table-as-select-azure-sql-data-warehouse
+    """
+    assert_table_lineage_equal(
+        """CREATE TABLE bar
+WITH (DISTRIBUTION = HASH(id), CLUSTERED COLUMNSTORE INDEX)
+AS SELECT *
+FROM foo""",
+        {"foo"},
+        {"bar"},
+        dialect,
+    )
+
+
 @pytest.mark.parametrize("dialect", ["databricks", "hive", "sparksql"])
 def test_create_using_serde(dialect: str):
     """
